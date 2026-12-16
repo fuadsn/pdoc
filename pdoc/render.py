@@ -49,6 +49,19 @@ def configure(
     """
     Configure the rendering output.
 
+    Each call replaces the previous rendering options. Pass all the options you
+    want to keep together. For example, to use a custom template and enable
+    MathJax:
+
+    ```python
+    from pathlib import Path
+
+    pdoc.render.configure(template_directory=Path("pdoc_templates"), math=True)
+    ```
+
+    Calling `configure(math=True)` on its own does not keep the custom template
+    directory.
+
     - `docformat` is the docstring flavor in use.
       pdoc prefers plain Markdown (the default), but also supports other formats.
     - `include_undocumented` controls whether members without a docstring are included in the output.
