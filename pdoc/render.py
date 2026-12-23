@@ -49,6 +49,12 @@ def configure(
     """
     Configure the rendering output.
 
+    Each call replaces the rendering configuration: omitted arguments are reset
+    to their defaults. To enable math rendering with custom templates, for example,
+    pass both options in one call:
+
+        configure(template_directory=Path("pdoc_templates"), math=True)
+
     - `docformat` is the docstring flavor in use.
       pdoc prefers plain Markdown (the default), but also supports other formats.
     - `include_undocumented` controls whether members without a docstring are included in the output.

@@ -6,6 +6,7 @@ import warnings
 import pytest
 
 from pdoc import pdoc
+from pdoc import render
 from pdoc.__main__ import _nicer_showwarning
 from pdoc.__main__ import cli
 
@@ -63,6 +64,41 @@ def test_api(tmp_path):
             pdoc(here / "syntax_err", output_directory=tmp_path)
     finally:
         f.write_bytes(b"# syntax error will be inserted by test here\n")
+
+
+def test_configure_replaces_options(tmp_path, monkeypatch):
+    module = tmp_path / "reset_example.py"
+    module.write_text('"""foo bar baz"""\n', encoding="utf8")
+    templates = tmp_path / "templates"
+    templates.mkdir()
+    (templates / "module.html.jinja2").write_text(
+        '{% extends "default/module.html.jinja2" %}\n'
+        "{% macro docstring(var) %}\n"
+        "{{ var.docstring | to_markdown | rewrite | to_html | linkify(namespace=var.qualname) }}\n"
+        "{% endmacro %}\n",
+        encoding="utf8",
+    )
+    monkeypatch.setitem(
+        render.env.filters, "rewrite", lambda s: s.replace("foo", "FoO")
+    )
+    try:
+        render.configure(template_directory=templates)
+        html = pdoc(module)
+        assert "FoO bar baz" in html
+        assert 'id="MathJax-script"' not in html
+
+        render.configure(math=True)
+        html = pdoc(module)
+        assert "foo bar baz" in html
+        assert "FoO bar baz" not in html
+        assert 'id="MathJax-script"' in html
+
+        render.configure(template_directory=templates, math=True)
+        html = pdoc(module)
+        assert "FoO bar baz" in html
+        assert 'id="MathJax-script"' in html
+    finally:
+        render.configure()
 
 
 def test_patch_showwarnings(capsys, monkeypatch):
