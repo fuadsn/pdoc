@@ -1,3 +1,4 @@
+from base64 import b64encode
 from pathlib import Path
 from unittest.mock import call
 from unittest.mock import patch
@@ -20,6 +21,33 @@ def test_cli(capsys, tmp_path):
     with pytest.raises(SystemExit, match="1"):
         cli([])
     assert capsys.readouterr().out.startswith("usage:")
+
+
+def test_cli_embedded_logo(tmp_path):
+    package = tmp_path / "logo_example"
+    subpackage = package / "nested"
+    subpackage.mkdir(parents=True)
+    (package / "__init__.py").write_text('"""A package."""')
+    (subpackage / "__init__.py").write_text('"""A nested package."""')
+
+    logo = (
+        b"<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'>"
+        b"<rect width='1' height='1'/></svg>"
+    )
+    data_url = "data:image/svg+xml;base64," + b64encode(logo).decode("ascii")
+    other = tmp_path / "other_logo_example.py"
+    other.write_text('"""Another module."""')
+    output = tmp_path / "docs"
+    cli([str(package), str(other), "--logo", data_url, "-o", str(output)])
+
+    for filename in (
+        "index.html",
+        "logo_example.html",
+        "logo_example/nested.html",
+        "other_logo_example.html",
+    ):
+        assert f'src="{data_url}"' in (output / filename).read_text()
+    assert not list(output.rglob("*.svg"))
 
 
 def test_cli_version(capsys):

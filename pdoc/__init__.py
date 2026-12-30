@@ -299,7 +299,21 @@ Run `pdoc --mermaid`, and pdoc will render mermaid diagrams in your docstrings. 
 
 ## ...add my project's logo?
 
-See [*Customizing pdoc*](#customizing-pdoc).
+See [*Customizing pdoc*](#customizing-pdoc) for using a publicly hosted image.
+
+The `--logo` argument is an image URL, not a file to copy into the output directory.
+A relative URL such as `logo.png` is resolved relative to each generated page, so it can
+break on nested module pages or when previewing the documentation in the browser.
+
+To embed a local PNG directly in every page, pass a base64-encoded data URL instead:
+
+```shell
+logo=$(python -c 'from base64 import b64encode; from pathlib import Path; print("data:image/png;base64," + b64encode(Path("logo.png").read_bytes()).decode("ascii"))')
+pdoc ./demo.py --logo "$logo"
+```
+
+This also works when exporting with `-o ./docs`: no separate image files need to be copied.
+Use the corresponding media type (e.g. `image/svg+xml` for SVG) if your logo is not a PNG.
 
 
 ## ...include Markdown files?
